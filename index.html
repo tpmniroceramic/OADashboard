@@ -252,23 +252,23 @@ $('reset').onclick=()=>{if(!$('reset').dataset.s){$('reset').dataset.s=1;$('rese
   ls.del('oa2.data');ls.del('oa2.del');DATA=[];DELV={};META='';$('reset').dataset.s='';$('reset').textContent='Hapus data & Status Delivery di browser ini';build();msg('Data dihapus.')};
 async function makeXlsx(rows){
   const t=today(),wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('OA Report',{views:[{state:'frozen',xSplit:3,ySplit:4,showGridLines:false}]});
-  const W=[6,22,60,8,8,11,14,13,17,15,32,20,28,14,16,50,28,26,19,15,12,14],X=[...COLS,'PROGRESS'],N=X.length,L=String.fromCharCode(64+N);
+  const W=[6,22,60,8,8,11,14,13,17,15,32,20,28,14,16,50,28,26,19,15,12],N=COLS.length,L=String.fromCharCode(64+N);
   const thin={style:'thin',color:{argb:'FFBFC7C2'}};
   ws.mergeCells('A1:'+L+'1');const a1=ws.getCell('A1');a1.value='LAPORAN MONITORING OA (ORDER APPROVAL) – NIRO GRANITE';a1.font={name:'Calibri',size:16,bold:true,color:{argb:'FFFFFFFF'}};a1.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF313131'}};a1.alignment={vertical:'middle',indent:1};ws.getRow(1).height=30;
   const oas=new Set(rows.map(x=>x.oa)).size,np=rows.filter(x=>!x.po).length,lt=rows.filter(x=>isLate(x,t)).length;
   ws.mergeCells('A2:'+L+'2');const a2=ws.getCell('A2');a2.value='Dicetak: '+fmt(t)+'   |   Total OA: '+oas+'   |   Total item: '+rows.length+'   |   Item belum PO: '+np+'   |   Lewat tanggal required & belum PO: '+lt;a2.font={name:'Calibri',size:11,color:{argb:'FF1F3D2B'}};a2.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE3F3EA'}};a2.alignment={vertical:'middle',indent:1};ws.getRow(2).height=22;
-  const vals=rows.map((x,i)=>{const dl=daysLeft(x,t);return [i+1,x.type,x.item,x.qty,x.unit,+x.oa||x.oa,x.status,+x.po||x.po||'',x.req?new Date(x.req):null,x.due?new Date(x.due):null,x.buyer,DELV[dkey(x)]||'',x.reqBy,x.dept,x.cc,x.rem,x.supp,x.hApp,x.hDate?new Date(x.hDate):null,x.poDate?new Date(x.poDate):null,prog(x)==='In Progress'?dl:prog(x),prog(x)]});
-  ws.addTable({name:'TabelOA',ref:'A4',headerRow:true,totalsRow:false,style:{theme:'TableStyleMedium7',showRowStripes:true},columns:X.map(c=>({name:c,filterButton:true})),rows:vals.length?vals:[X.map(()=>'')]});
+  const vals=rows.map((x,i)=>{const dl=daysLeft(x,t);return [i+1,x.type,x.item,x.qty,x.unit,+x.oa||x.oa,x.status,+x.po||x.po||'',x.req?new Date(x.req):null,x.due?new Date(x.due):null,x.buyer,DELV[dkey(x)]||'',x.reqBy,x.dept,x.cc,x.rem,x.supp,x.hApp,x.hDate?new Date(x.hDate):null,x.poDate?new Date(x.poDate):null,prog(x)==='In Progress'?dl:prog(x)]});
+  ws.addTable({name:'TabelOA',ref:'A4',headerRow:true,totalsRow:false,style:{theme:'TableStyleMedium7',showRowStripes:true},columns:COLS.map(c=>({name:c,filterButton:true})),rows:vals.length?vals:[COLS.map(()=>'')]});
   W.forEach((w,i)=>ws.getColumn(i+1).width=w);
   const hr=ws.getRow(4);hr.height=30;hr.eachCell(c=>{c.font={name:'Calibri',bold:true,size:11,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:c.col===12?'FFB8860B':'FF0B8043'}};c.alignment={vertical:'middle',horizontal:'center',wrapText:true};c.border={top:thin,bottom:thin,left:thin,right:thin}});
   const last=4+Math.max(vals.length,1);
   for(let r=5;r<=last;r++){const row=ws.getRow(r);row.eachCell({includeEmpty:true},(c,col)=>{
     c.font={name:'Calibri',size:10};c.border={top:thin,bottom:thin,left:thin,right:thin};
-    c.alignment={vertical:'top',wrapText:col===3||col===16||col===11||col===2,horizontal:[1,4,5,6,7,8,9,10,15,19,20,21,22].includes(col)?'center':'left'};
+    c.alignment={vertical:'top',wrapText:col===3||col===16||col===11||col===2,horizontal:[1,4,5,6,7,8,9,10,15,19,20,21].includes(col)?'center':'left'};
     if([9,10,19,20].includes(col))c.numFmt='dd-mmm-yyyy';if(col===4)c.numFmt='#,##0.##';if(col===6||col===8)c.numFmt='0';
     if(col===12)c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFF8C5'}};
-    // warna progress: In Progress hijau, Closed merah (kolom STATUS OA & PROGRESS)
-    if(col===7||col===22){const p=row.getCell(22).value,w=p==='In Progress'?['FFC6EFCE','FF006100']:p==='Closed'?['FFFFC7CE','FF9C0006']:null;
+    // warna progress: In Progress hijau, Closed merah (kolom STATUS OA)
+    if(col===7&&vals.length){const p=prog(rows[r-5]),w=p==='In Progress'?['FFC6EFCE','FF006100']:p==='Closed'?['FFFFC7CE','FF9C0006']:null;
       if(w){c.fill={type:'pattern',pattern:'solid',fgColor:{argb:w[0]}};c.font={name:'Calibri',size:10,bold:true,color:{argb:w[1]}};}}});}
   if(vals.length){
     ws.dataValidations.add('L5:L'+last,{type:'list',allowBlank:true,formulae:['"'+DEL.join(',')+'"']});
